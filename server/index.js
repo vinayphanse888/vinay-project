@@ -1,37 +1,29 @@
-const mongoose = require("mongoose");
-const dotenv = require("dotenv");
-const cors = require("cors");
 const express = require("express");
-const bodyParser = require("body-parser");
+const mongoose = require("mongoose");
+const cors = require("cors");
 
 const authRoutes = require("./Routes/auth");
 const noteRoutes = require("./Routes/notes");
 
 const app = express();
-const PORT = 6969;
 
-dotenv.config();
+// middleware
 app.use(cors());
-app.use(bodyParser.json());
-app.use(express.json());
+app.use(express.json()); // <--- parse JSON body
 
+// mongo connection - update connection string as needed
+mongoose
+    .connect("mongodb://127.0.0.1:27017/notesApp", {
+        useNewUrlParser: true,
+        useUnifiedTopology: true,
+    })
+    .then(() => console.log("✅ MongoDB connected"))
+    .catch((err) => console.error("❌ MongoDB connection error:", err));
 
-try {
-    mongoose.connect(process.env.MONGO_URL);
-    console.log("Connection Successfull");
-} catch (error) {
-    console.log(error);
-}
+// mount routes
+app.use("/api/auth", authRoutes);
+app.use("/api/notes", noteRoutes);
 
-app.get("/", (req, res) => {
-    res.send("Server Is Running");
-});
+const PORT = process.env.PORT || 5179;
+app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
 
-
-app.use("/auth", authRoutes);
-app.use("/notes", noteRoutes);
-app.use("/files", express.static("files"));
-
-app.listen(PORT, () => {
-    console.log(`Server Running on Port ${PORT}`);
-})

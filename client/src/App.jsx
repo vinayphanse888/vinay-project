@@ -1,44 +1,36 @@
-import React from "react";
+import React, { useState } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import Home from "./pages/Home";
 import Header from "./components/Header";
-import Search from "./pages/Search";
-import About from "./pages/About";
-import Upload from "./pages/Upload";
-import Faq from "./pages/Faq";
-import Profile from "./pages/Profile";
+import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
-import { useSelector } from "react-redux";
+import Upload from "./pages/Upload";
+import "./App.css"; // plain CSS
 
-const App = () => {
-  const isAuthenticated = useSelector((state) => state.user.isAuthenticated);
+function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   return (
     <Router>
       <Header />
 
-      <div>
+      <div className="app-container">
         <Routes>
-          <Route exact path="/" element={<Home />} />
+          <Route path="/" element={<Home />} />
           {isAuthenticated ? (
             <>
               <Route path="/upload" element={<Upload />} />
-              <Route path="/profile" element={<Profile />} />
-              <Route path="/search" element={<Search />} />
             </>
           ) : (
             <>
+              <Route path="/login" element={<Login setAuth={setIsAuthenticated} />} />
               <Route path="/signup" element={<Signup />} />
-              <Route path="/login" element={<Login />} />
             </>
           )}
-          <Route path="/about" element={<About />} />
-          <Route path="/faq" element={<Faq />} />
         </Routes>
       </div>
-    </Router >
+    </Router>
   );
-};
+}
 
 export default App;

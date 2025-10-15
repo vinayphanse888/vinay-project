@@ -1,37 +1,53 @@
 const express = require("express");
 const router = express.Router();
-const authController = require("../Controllers/AuthController");
-const multer = require("multer");
-const dotenv = require("dotenv");
-const cloudinary = require("cloudinary");
+const bcrypt = require("bcryptjs");
+const User = require("../Models/User");
 
-dotenv.config();
+// Signup route
+router.post("/register", async (req, res) => {
+    try {
+        console.log("📥 Received register data:", req.body); // 👈 ADD THIS LINE
 
-cloudinary.config({
-    cloud_name: process.env.CLOUDINARY_NAME,
-    api_key: process.env.CLOUDINARY_API_KEY,
-    api_secret: process.env.CLOUDINARY_API_SECRET
+        const { firstName, lastName, email, username, password } = req.body;
+
+        const existingUser = await User.findOne({ email });
+        if (existingUser)
+            return res.status(400).json({ message: "Email already registered" });
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        const newUser = new User({
+            firstName,
+            lastName,
+            email,
+            username,
+            password: hashedPassword,
+        });
+
+        await newUser.save();
+        console.log("✅ User registered successfully:", newUser.email);
+        res.status(201).json({ message: "User registered successfully" });
+    } catch (error) {
+        console.error("❌ Registration error:", error);
+        res.status(500).json({ message: "Server error", error });
+    }
 });
 
-const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        const destinationPath = "./images";
-        cb(null, destinationPath);
-    },
-    filename: function (req, file, cb) {
-        const uniqueSuffix = Date.now();
-        cb(null, uniqueSuffix + file.originalname);
-    },
+
+// Login route
+router.post("/login", async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        const user = await User.findOne({ email });
+        if (!user) return res.status(400).json({ message: "User not found" });
+
+        const isMatch = await bcrypt.compare(password, user.password);
+        if (!isMatch) return res.status(400).json({ message: "Invalid password" });
+
+        res.status(200).json({ message: "Login successful", user });
+    } catch (error) {
+        res.status(500).json({ message: "Server error", error });
+    }
 });
-
-var upload = multer({
-    storage: storage
-});
-
-// Signup
-router.post("/signup", upload.single("profileImage"), authController.signup);
-
-// Login
-router.post("/login", authController.login);
 
 module.exports = router;
